@@ -1,0 +1,20 @@
+[general]
+name=GeoVecBM
+qgisMinimumVersion=3.16
+qgisMaximumVersion=4.99
+supportsQt6=True
+description=Georeferencing (automatic from the graduated map frame, or with 5 control points) and vectorization of scanned maps into shapefiles / Géoréférencement et vectorisation de cartes scannées en shapefiles
+about=GeoVecBM turns a scanned or exported map image (PNG, JPG, TIFF, BMP, GIF, JP2, WEBP, PDF...) into GIS data. Step 1, georeferencing: an existing georeference is reused; otherwise the map frame and its graduation ticks are detected, their labels (degrees-minutes-seconds, decimal degrees or metres) are read with a built-in character reader (or Tesseract if installed) and control points are created at the grid intersections; if labels cannot be read, the user types two meridian and two parallel values, or enters 5 control points. Step 2, vectorization: the user digitizes one training area per map unit; the whole map is classified and polygons are produced with boundaries snapped to the map pixels and shared edges traced once (no gaps, no overlaps); point symbols and lines are extracted automatically; legend, frame and text are excluded automatically. Results are loaded into QGIS. Interface in French. Works with QGIS 3.16 to QGIS 4. An equivalent ArcGIS Python toolbox is provided in the code repository. / GeoVecBM géoréférence une carte image (automatiquement d'après son cadre gradué, ou par 5 points d'appui) puis la vectorise : polygones par zones d'entraînement, points et lignes automatiques. Auteur : BACHIR Mourtala (CNSEE).
+version=2.5
+author=BACHIR Mourtala (CNSEE)
+email=mourtalabachirrr@gmail.com
+tags=georeferencing, georeference, vectorization, digitizing, scanned map, classification, shapefile, OCR, UTM, Niger, géoréférencement, vectorisation
+category=Raster
+homepage=https://github.com/bachirm45/geovecbm
+tracker=https://github.com/bachirm45/geovecbm/issues
+repository=https://github.com/bachirm45/geovecbm
+icon=icon.png
+experimental=False
+deprecated=False
+hasProcessingProvider=no
+changelog=2.5 : l'application CartoVect CNSEE prend le nom GeoVecBM (identifiant geovecbm, boîte à outils ArcGIS GeoVecBM.pyt). Reprend toutes les fonctions de la version 2.4 : géoréférencement automatique (cadre gradué lu, 1579 modèles de caractères intégrés, saisie assistée des graduations) ou par 5 points d'appui ; vectorisation par zones d'entraînement avec limites recalées au pixel, points et lignes automatiques ; tous formats d'image ; messages d'erreur explicites ; résultats affichés dans QGIS ; suppression de projet.
