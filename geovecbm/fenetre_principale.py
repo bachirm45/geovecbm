@@ -54,8 +54,23 @@ from . import geovecbm_core as core
 from . import erreurs
 from . import moteur_gdal
 from .compat import (SANS_CADRE, TEXTE_A_COTE, ATTENTE, BOUTON_MAX, BOUTON_MIN, EDITABLE, ETIRER, HORIZONTAL,
-                     LIGNES, NON, OK_ANNULER, OUI, executer)
+                     LIGNES, NON, OK_ANNULER, OUI, E, executer)
 from .vue_image import (MODE_CALAGE, MODE_MASQUE, MODE_NAVIGUER, MODE_ZONE, VueImage)
+import logging
+_LOG = logging.getLogger("geovecbm")
+
+
+def _executer_qprocess(cmd, delai_ms=20000):
+    """Lance Tesseract (programme + arguments, sans interpréteur de commandes)
+    avec QProcess et renvoie sa sortie (octets)."""
+    from qgis.PyQt.QtCore import QProcess
+    proc = QProcess()
+    proc.setProcessChannelMode(E(QProcess, "ProcessChannelMode", "MergedChannels"))
+    proc.start(cmd[0], list(cmd[1:]))
+    if not proc.waitForFinished(delai_ms):
+        proc.kill()
+        raise RuntimeError("Tesseract ne répond pas")
+    return bytes(proc.readAllStandardOutput())
 
 AUTEUR = "BACHIR Mourtala (CNSEE)"
 FILTRE_IMAGES = ("Cartes et images (" + " ".join(
@@ -576,7 +591,7 @@ class FenetrePrincipale(QDialog):
             larg = min(larg, int(ecran.width() * 0.85))
             haut = min(haut, int(ecran.height() * 0.85))
         except Exception:
-            pass
+            _LOG.debug("GeoVecBM : erreur ignoree", exc_info=True)
         self.resize(larg, haut)
 
     # ==================================================================== modes
@@ -707,7 +722,7 @@ class FenetrePrincipale(QDialog):
         exe = auto.tesseract_disponible()
         if exe:
             def tess(b):
-                t = auto.lire_tesseract(b, exe, moteur_gdal.ecrire_png)
+                t = auto.lire_tesseract(b, exe, moteur_gdal.ecrire_png, _executer_qprocess)
                 return t, (2.0 if auto.valeur_etiquette(t) is not None else 0.0)
             lecteurs.append(tess)
         return lecteurs
@@ -882,6 +897,7 @@ class FenetrePrincipale(QDialog):
                 pts.append((float(vals[0].replace(",", ".")), abs(float(vals[1].replace(",", "."))),
                             core.lire_coordonnee(vals[2]), core.lire_coordonnee(vals[3])))
             except Exception:
+                _LOG.debug("GeoVecBM : erreur ignoree", exc_info=True)
                 continue
         return pts
 
@@ -1024,7 +1040,7 @@ class FenetrePrincipale(QDialog):
                 if not silencieux:
                     self.table_points.selectRow(k)
         except Exception:
-            pass
+            _LOG.debug("GeoVecBM : erreur ignoree", exc_info=True)
         self.label_georef.setText(txt)
         return t
 
@@ -1108,14 +1124,14 @@ class FenetrePrincipale(QDialog):
             canevas.setExtent(ext)
             canevas.refresh()
         except Exception:
-            pass
+            _LOG.debug("GeoVecBM : erreur ignoree", exc_info=True)
 
     def _message_qgis(self, texte):
         """Message dans la barre de messages de la fenêtre principale de QGIS."""
         try:
             self.iface.messageBar().pushSuccess("GeoVecBM", texte)
         except Exception:
-            pass
+            _LOG.debug("GeoVecBM : erreur ignoree", exc_info=True)
 
     def _dossier_sortie(self):
         """Dossier de sortie existant et accessible en écriture, sinon None
@@ -1457,7 +1473,7 @@ class FenetrePrincipale(QDialog):
                 for f in c.getFeatures():
                     couleurs[f["CLASSE"]] = (int(f["R"]), int(f["G"]), int(f["B"]))
             except Exception:
-                pass
+                _LOG.debug("GeoVecBM : erreur ignoree", exc_info=True)
             _styler(c, couleurs)
             self._ajouter_couche(c)
             n += 1
@@ -1605,7 +1621,7 @@ class FenetrePrincipale(QDialog):
                     if not os.listdir(dossier):
                         os.rmdir(dossier)
                 except Exception:
-                    pass
+                    _LOG.debug("GeoVecBM : erreur ignoree", exc_info=True)
             if echecs:
                 erreurs.afficher(self, "%d fichier(s) n'ont pas pu être supprimés :\n%s"
                                  % (len(echecs), "\n".join(os.path.basename(f) for f, _ in echecs)),
@@ -1645,7 +1661,7 @@ class FenetrePrincipale(QDialog):
             self.vue._dessins = []
             self.vue.item_image = None
         except Exception:
-            pass
+            _LOG.debug("GeoVecBM : erreur ignoree", exc_info=True)
         self.label_georef.setText("Aucun calage.")
         self.etat.setText("Ouvrez une carte.")
         self.onglets.setCurrentIndex(0)
@@ -1687,4 +1703,4 @@ def _styler(couche, couleurs):
             cats.append(QgsRendererCategory(v, sym, "%s" % v))
         couche.setRenderer(QgsCategorizedSymbolRenderer("CLASSE", cats))
     except Exception:
-        pass
+        _LOG.debug("GeoVecBM : erreur ignoree", exc_info=True)

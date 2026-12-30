@@ -50,6 +50,7 @@ from __future__ import division, print_function, unicode_literals
 import io
 import os
 import shutil
+import subprocess
 import sys
 
 import arcpy
@@ -1069,6 +1070,14 @@ MODES_GEOREF = ["Automatique (calage existant ou cadre gradué)",
 SUFFIXE_PROJET = ".geovecbm.json"
 
 
+
+def _executer_tesseract(cmd):
+    """Lance Tesseract (liste d'arguments, sans interpréteur de commandes)."""
+    kw = {}
+    if os.name == "nt":
+        kw["creationflags"] = 0x08000000      # pas de fenêtre console
+    return subprocess.check_output(cmd, stderr=subprocess.STDOUT, **kw)
+
 def lecteur_etiquettes():
     """Lecteurs des graduations : modèles de caractères intégrés (89 polices)
     et dessinés avec les polices du poste (PIL), puis Tesseract s'il est
@@ -1082,7 +1091,7 @@ def lecteur_etiquettes():
             Image.fromarray(a).save(chemin)
 
         def tess(b):
-            t = auto.lire_tesseract(b, exe, ecrire_png)
+            t = auto.lire_tesseract(b, exe, ecrire_png, _executer_tesseract)
             return t, (2.0 if auto.valeur_etiquette(t) is not None else 0.0)
         lecteurs.append(tess)
     return lecteurs, sum(len(v) for v in mod.values())

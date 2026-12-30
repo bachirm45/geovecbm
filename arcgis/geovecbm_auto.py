@@ -34,10 +34,11 @@ import math
 import os
 import re
 import shutil
-import subprocess
 import tempfile
 
 import numpy as np
+import logging
+_LOG = logging.getLogger("geovecbm")
 
 __version__ = "2.0"
 
@@ -271,6 +272,7 @@ def modeles_pil():
         try:
             police = ImageFont.truetype(f, 64)
         except Exception:
+            _LOG.debug("GeoVecBM : erreur ignoree", exc_info=True)
             continue
         for ch in CARACTERES:
             im = Image.new("L", (110, 110), 0)
@@ -433,9 +435,10 @@ def tesseract_disponible():
     return None
 
 
-def lire_tesseract(b, exe, ecrire_png):
-    """Lecture par Tesseract ; ecrire_png(chemin, tableau uint8) fourni par
-    l'application (GDAL, Qt ou PIL)."""
+def lire_tesseract(b, exe, ecrire_png, executer):
+    """Lecture par Tesseract ; ecrire_png(chemin, tableau uint8) et
+    executer(liste_arguments) -> octets de sortie sont fournis par
+    l'application (QProcess dans QGIS, module subprocess dans ArcGIS)."""
     d = tempfile.mkdtemp(prefix="geovecbm_")
     try:
         img = np.where(np.pad(b, 12), 0, 255).astype(np.uint8)
@@ -443,10 +446,7 @@ def lire_tesseract(b, exe, ecrire_png):
         ecrire_png(f, img)
         cmd = [exe, f, "stdout", "--psm", "7", "-c",
                "tessedit_char_whitelist=0123456789NSEWO.,-°'\" "]
-        kw = {}
-        if os.name == "nt":
-            kw["creationflags"] = 0x08000000      # pas de fenêtre console
-        out = subprocess.check_output(cmd, stderr=subprocess.STDOUT, **kw)
+        out = executer(cmd)
         try:
             return out.decode("utf-8").strip()
         except Exception:

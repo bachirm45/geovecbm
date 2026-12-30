@@ -24,7 +24,9 @@ import traceback
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QMessageBox
 
-from .compat import QAction
+from .compat import E, QAction
+import logging
+_LOG = logging.getLogger("geovecbm")
 
 MENU = "&GeoVecBM"
 _ID = os.path.basename(os.path.dirname(os.path.abspath(__file__)))
@@ -33,10 +35,10 @@ _ID = os.path.basename(os.path.dirname(os.path.abspath(__file__)))
 def _journal(texte):
     try:
         from qgis.core import Qgis, QgsMessageLog
-        niveau = Qgis.MessageLevel.Critical if hasattr(Qgis, "MessageLevel") else Qgis.Critical
+        niveau = E(Qgis, "MessageLevel", "Critical")
         QgsMessageLog.logMessage(texte, "GeoVecBM", niveau)
     except Exception:
-        pass
+        _LOG.debug("GeoVecBM : erreur ignoree", exc_info=True)
 
 
 class GeoVecBMPlugin(object):
@@ -51,7 +53,7 @@ class GeoVecBMPlugin(object):
             from qgis.core import QgsSettings
             QgsSettings().setValue("/PythonPlugins/" + _ID, True)
         except Exception:
-            pass
+            _LOG.debug("GeoVecBM : erreur ignoree", exc_info=True)
         icone = QIcon(os.path.join(os.path.dirname(__file__), "icon.png"))
         parent = self.iface.mainWindow()
         a = QAction(icone, "Géoréférencer et vectoriser une carte", parent)
@@ -74,7 +76,7 @@ class GeoVecBMPlugin(object):
                 self.iface.removePluginMenu(MENU, a)
                 self.iface.removeToolBarIcon(a)
             except Exception:
-                pass
+                _LOG.debug("GeoVecBM : erreur ignoree", exc_info=True)
         if self.fenetre is not None:
             self.fenetre.close()
             self.fenetre = None

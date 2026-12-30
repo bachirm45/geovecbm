@@ -50,7 +50,7 @@ import re
 import numpy as np
 
 __author__ = "BACHIR Mourtala (CNSEE)"
-__version__ = "2.5"
+__version__ = "2.5.2"
 
 TYPES_CLASSE = ("Automatique", "Polygone", "Ligne", "Point", "Ignorer")
 

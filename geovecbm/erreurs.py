@@ -22,7 +22,9 @@ import traceback
 from qgis.PyQt.QtWidgets import QMessageBox
 
 from . import geovecbm_auto as auto
-from .compat import executer
+from .compat import E, executer
+import logging
+_LOG = logging.getLogger("geovecbm")
 
 TITRE = "GeoVecBM"
 
@@ -30,13 +32,10 @@ TITRE = "GeoVecBM"
 def _journal_qgis(texte, critique=True):
     try:
         from qgis.core import Qgis, QgsMessageLog
-        if hasattr(Qgis, "MessageLevel"):
-            niveau = Qgis.MessageLevel.Critical if critique else Qgis.MessageLevel.Warning
-        else:
-            niveau = Qgis.Critical if critique else Qgis.Warning
+        niveau = E(Qgis, "MessageLevel", "Critical" if critique else "Warning")
         QgsMessageLog.logMessage(texte, TITRE, niveau)
     except Exception:
-        pass
+        _LOG.debug("GeoVecBM : erreur ignoree", exc_info=True)
 
 
 def expliquer(exc, details=""):
@@ -69,9 +68,7 @@ def afficher(parent, quoi, conseils=None, exc=None, details=None, grave=True, jo
         _journal_qgis("%s\n%s\n%s" % (quoi, cause or "", tb), critique=grave)
     m = QMessageBox(parent)
     m.setWindowTitle(TITRE)
-    m.setIcon(QMessageBox.Icon.Critical if hasattr(QMessageBox, "Icon") and grave
-              else (QMessageBox.Icon.Warning if hasattr(QMessageBox, "Icon")
-                    else (QMessageBox.Critical if grave else QMessageBox.Warning)))
+    m.setIcon(E(QMessageBox, "Icon", "Critical" if grave else "Warning"))
     m.setText(texte)
     if tb:
         m.setDetailedText(tb)

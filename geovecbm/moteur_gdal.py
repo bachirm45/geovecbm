@@ -33,6 +33,8 @@ from osgeo import gdal, ogr, osr
 
 from . import geovecbm_core as core
 from . import geovecbm_auto as auto
+import logging
+_LOG = logging.getLogger("geovecbm")
 
 gdal.UseExceptions()
 ogr.UseExceptions()
@@ -54,7 +56,7 @@ def srs_depuis(definition):
     try:  # GDAL 3 : ordre longitude, latitude comme dans les SIG
         srs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
     except AttributeError:
-        pass
+        _LOG.debug("GeoVecBM : erreur ignoree", exc_info=True)
     return srs
 
 
@@ -89,7 +91,7 @@ def _ouvrir_gdal(chemin):
         try:
             return gdal.OpenEx(chemin, gdal.OF_RASTER, open_options=["DPI=300"])
         except Exception:
-            pass
+            _LOG.debug("GeoVecBM : erreur ignoree", exc_info=True)
     try:
         return gdal.Open(chemin)
     except Exception:
@@ -138,7 +140,7 @@ def _rvb_qt(chemin):
     try:
         lecteur.setAutoTransform(True)       # orientation EXIF des photos
     except Exception:
-        pass
+        _LOG.debug("GeoVecBM : erreur ignoree", exc_info=True)
     img = lecteur.read()
     if img.isNull():
         return None
@@ -257,7 +259,7 @@ def georeferencer(chemin_image, transformation, scr_points, chemin_sortie, journ
         try:
             os.remove(tmp)
         except OSError:
-            pass
+            _LOG.debug("GeoVecBM : erreur ignoree", exc_info=True)
     with io.open(os.path.splitext(chemin_sortie)[0] + ".prj", "w", encoding="utf-8") as f:
         s2 = srs.Clone()
         s2.MorphToESRI()
